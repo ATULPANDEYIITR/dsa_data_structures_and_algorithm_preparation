@@ -170,6 +170,7 @@ For a connected graph, the process ends after exactly \(V-1\) successful selecti
 
 ### Edge selection workflow
 
+```text
 Weighted Graph
       |
       v
