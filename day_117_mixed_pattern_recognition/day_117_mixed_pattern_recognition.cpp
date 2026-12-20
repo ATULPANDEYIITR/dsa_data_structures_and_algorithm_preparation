@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cctype>
 #include <iostream>
 #include <queue>
 #include <string>
@@ -22,5 +23,6 @@ int main(){
     vector<vector<int>>g={{1},{0,2},{1},{}};vector<int>d(4,-1);queue<int>q;d[0]=0;q.push(0);
     while(!q.empty()){int u=q.front();q.pop();for(int v:g[u])if(d[v]<0){d[v]=d[u]+1;q.push(v);}}
     if(first!=1||second!=2||lowerBound({1,3,3,5},3)!=1||d!=vector<int>({0,1,2,-1}))return 1;
-    cout<<"Suggested pattern: "<<classify("unweighted shortest path with fewest edges")<<"\\nAll Day 117 checks passed.\\n";
+    cout<<"Suggested pattern: "<<classify("unweighted shortest path with fewest edges")<<"\n";
+    cout<<"All Day 117 checks passed.\n";
 }

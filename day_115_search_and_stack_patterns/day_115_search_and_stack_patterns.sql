@@ -1,8 +1,11 @@
--- Day 115: PostgreSQL examples for search, ranking, and next-greater patterns.
--- Binary search on sorted data: the first value at least the target is a lower-bound query.
-WITH sorted_values(value) AS (VALUES (1),(2),(2),(4),(7))
-SELECT min(position) - 1 AS lower_bound_zero_based
-FROM (SELECT value,row_number() OVER(ORDER BY value,ctid) AS position FROM (SELECT value,ctid FROM (VALUES (1),(2),(2),(4),(7)) AS v(value)) s) q
+-- Day 115: PostgreSQL examples for binary search, monotonic stacks, and frequency ranking.
+-- Lower-bound illustration: first zero-based position whose value is >= target.
+WITH sorted_values AS (
+    SELECT value,row_number() OVER(ORDER BY value,ordinality) AS position
+    FROM unnest(ARRAY[1,2,2,4,7]::INTEGER[]) WITH ORDINALITY AS t(value,ordinality)
+)
+SELECT min(position)-1 AS lower_bound_zero_based
+FROM sorted_values
 WHERE value>=2;
 
 -- Binary search on the answer: find the smallest rate whose total hours fit.
@@ -24,13 +27,22 @@ BEGIN
 END;$$;
 SELECT minimum_processing_rate(ARRAY[3,6,7,11],8) AS minimum_rate; -- 4
 
--- Monotonic-stack result using a lateral search: first larger value to the right.
-WITH values AS (SELECT * FROM unnest(ARRAY[2,1,2,4,3]) WITH ORDINALITY AS t(value,pos))
-SELECT a.pos,a.value,(SELECT b.value FROM values b WHERE b.pos>a.pos AND b.value>a.value ORDER BY b.pos LIMIT 1) AS next_greater
-FROM values a ORDER BY a.pos;
+-- Monotonic-stack result using a lateral search: first strictly larger value to the right.
+WITH sample_values AS (
+    SELECT * FROM unnest(ARRAY[2,1,2,4,3]) WITH ORDINALITY AS t(value,pos)
+)
+SELECT a.pos,a.value,
+       (SELECT b.value FROM sample_values b
+        WHERE b.pos>a.pos AND b.value>a.value ORDER BY b.pos LIMIT 1) AS next_greater
+FROM sample_values a ORDER BY a.pos;
 
 -- Top-K frequent values with deterministic tie-breaking.
-WITH values AS (SELECT unnest(ARRAY[1,1,1,2,2,3]) AS value), frequencies AS (
- SELECT value,count(*) AS frequency FROM values GROUP BY value
+WITH frequency_values AS (
+    SELECT unnest(ARRAY[1,1,1,2,2,3]) AS value
+), frequencies AS (
+    SELECT value,count(*) AS frequency FROM frequency_values GROUP BY value
 )
-SELECT value,frequency FROM frequencies ORDER BY frequency DESC,value ASC LIMIT 2;
+SELECT value,frequency
+FROM frequencies
+ORDER BY frequency DESC,value ASC
+LIMIT 2;

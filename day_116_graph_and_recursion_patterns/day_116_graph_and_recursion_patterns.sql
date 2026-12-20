@@ -25,14 +25,17 @@ WITH RECURSIVE paths(node,path) AS (
 SELECT node,min(cardinality(path)-1) AS shortest_distance
 FROM paths GROUP BY node ORDER BY node;
 
--- Generate all subsets of three sample elements using include/exclude choices.
+-- Generate all subsets using one recursive reference and two include/exclude choices.
 WITH RECURSIVE subset_states(position,chosen) AS (
     SELECT 0,ARRAY[]::INTEGER[]
     UNION ALL
-    SELECT s.position+1,s.chosen
-    FROM subset_states s WHERE s.position<3
-    UNION ALL
-    SELECT s.position+1,s.chosen||(s.position+1)
-    FROM subset_states s WHERE s.position<3
+    SELECT s.position+1,
+           CASE WHEN choice.include_item=1 THEN s.chosen||(s.position+1) ELSE s.chosen END
+    FROM subset_states s
+    CROSS JOIN (VALUES (0),(1)) AS choice(include_item)
+    WHERE s.position<3
 )
-SELECT chosen FROM subset_states WHERE position=3 ORDER BY cardinality(chosen),chosen;
+SELECT chosen
+FROM subset_states
+WHERE position=3
+ORDER BY cardinality(chosen),chosen;

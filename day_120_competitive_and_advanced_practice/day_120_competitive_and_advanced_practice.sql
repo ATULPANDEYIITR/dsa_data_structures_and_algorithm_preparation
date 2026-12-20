@@ -29,14 +29,26 @@ CREATE INDEX IF NOT EXISTS idx_contest_submissions_leaderboard
 CREATE INDEX IF NOT EXISTS idx_contest_submissions_problem
     ON dsa_contest_submissions(problem_id,submitted_at);
 
+-- Deduplicate accepted attempts per problem before summing scores so retries do not
+-- add the same problem's points to a participant's total more than once.
 CREATE OR REPLACE VIEW dsa_contest_leaderboard AS
-SELECT s.contest_id,s.participant,
-       count(DISTINCT s.problem_id) FILTER(WHERE s.verdict='Accepted') AS solved_problems,
-       coalesce(sum(p.points) FILTER(WHERE s.verdict='Accepted'),0) AS accepted_points,
-       min(s.submitted_at) FILTER(WHERE s.verdict='Accepted') AS first_accepted_at
-FROM dsa_contest_submissions s
-JOIN dsa_contest_problems p ON p.problem_id=s.problem_id
-GROUP BY s.contest_id,s.participant;
+WITH participant_rows AS (
+    SELECT DISTINCT contest_id,participant FROM dsa_contest_submissions
+), accepted_per_problem AS (
+    SELECT DISTINCT ON (contest_id,participant,problem_id)
+           contest_id,participant,problem_id,submitted_at
+    FROM dsa_contest_submissions
+    WHERE verdict='Accepted'
+    ORDER BY contest_id,participant,problem_id,submitted_at
+)
+SELECT pr.contest_id,pr.participant,
+       count(ap.problem_id) AS solved_problems,
+       coalesce(sum(p.points),0) AS accepted_points,
+       min(ap.submitted_at) AS first_accepted_at
+FROM participant_rows pr
+LEFT JOIN accepted_per_problem ap USING(contest_id,participant)
+LEFT JOIN dsa_contest_problems p USING(problem_id)
+GROUP BY pr.contest_id,pr.participant;
 
 CREATE TABLE IF NOT EXISTS dsa_algorithm_benchmarks(
     benchmark_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -51,7 +63,6 @@ CREATE TABLE IF NOT EXISTS dsa_algorithm_benchmarks(
 CREATE INDEX IF NOT EXISTS idx_dsa_benchmarks_algorithm_size
     ON dsa_algorithm_benchmarks(algorithm_name,input_size,measured_at DESC);
 
--- Example analysis: compare recorded execution time by algorithm and input size.
 SELECT algorithm_name,language,input_size,
        round(avg(elapsed_microseconds),1) AS average_microseconds,
        min(elapsed_microseconds) AS best_microseconds,

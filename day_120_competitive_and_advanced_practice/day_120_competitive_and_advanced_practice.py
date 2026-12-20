@@ -26,12 +26,13 @@ def mod_pow(base:int,exponent:int,modulus:int)->int:
 def sieve(limit:int)->List[int]:
     """Return all primes <= limit using the Sieve of Eratosthenes."""
     if limit<0:raise ValueError("limit must be non-negative")
-    prime=bytearray(b"\\x01")*(limit+1)
-    if limit>=0:prime[0]=0
+    prime=bytearray([1])*(limit+1)
+    prime[0]=0
     if limit>=1:prime[1]=0
     p=2
     while p*p<=limit:
-        if prime[p]:prime[p*p:limit+1:p]=b"\\x00"*(((limit-p*p)//p)+1)
+        if prime[p]:
+            for multiple in range(p*p,limit+1,p):prime[multiple]=0
         p+=1
     return [i for i,is_prime in enumerate(prime) if is_prime]
 

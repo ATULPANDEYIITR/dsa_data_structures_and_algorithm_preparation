@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -23,4 +24,11 @@ public:
     void update(int i,long long v){if(i<0||i>=n)throw out_of_range("invalid update index");change(1,0,n-1,i,v);}
     long long query(int l,int r)const{if(l<0||l>r||r>=n)throw out_of_range("invalid query");return sum(1,0,n-1,l,r);}
 };
-int main(){SegmentTree t({2,1,5,3,4,7});if(t.query(1,4)!=13)return 1;t.update(2,10);if(t.query(1,4)!=18||t.query(0,5)!=27)return 1;cout<<"Updated range [1,4]: "<<t.query(1,4)<<"\\nAll Day 110 checks passed.\\n";}
+int main(){
+    SegmentTree t({2,1,5,3,4,7});
+    if(t.query(1,4)!=13)return 1;
+    t.update(2,10);
+    if(t.query(1,4)!=18||t.query(0,5)!=27)return 1;
+    cout<<"Updated range [1,4]: "<<t.query(1,4)<<"\n";
+    cout<<"All Day 110 checks passed.\n";
+}

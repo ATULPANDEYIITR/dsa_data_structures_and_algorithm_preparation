@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS mock_interview_sessions(
     session_label TEXT NOT NULL,
     session_date DATE NOT NULL DEFAULT CURRENT_DATE,
     planned_minutes INTEGER NOT NULL DEFAULT 140 CHECK(planned_minutes>0),
-    notes TEXT
+    notes TEXT,
+    UNIQUE(session_label,session_date)
 );
 CREATE TABLE IF NOT EXISTS mock_interview_attempts(
     attempt_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -37,10 +38,11 @@ GROUP BY s.session_id,s.session_label;
 
 INSERT INTO mock_interview_sessions(session_label,planned_minutes,notes)
 VALUES('Practice Round 1',140,'30 + 35 + 45 minutes for problems; 30 minutes review.')
-ON CONFLICT DO NOTHING;
+ON CONFLICT(session_label,session_date) DO NOTHING;
 INSERT INTO mock_interview_attempts(session_id,question_title,topic,difficulty,planned_minutes,elapsed_minutes,
     understanding,approach,correctness,complexity,edge_cases,communication,reflection)
 SELECT session_id,'Two Sum','Arrays','Easy',30,24,4,4,4,4,3,4,'Explain lookup before insertion.'
-FROM mock_interview_sessions WHERE session_label='Practice Round 1'
-AND NOT EXISTS(SELECT 1 FROM mock_interview_attempts a WHERE a.session_id=mock_interview_sessions.session_id AND a.question_title='Two Sum');
+FROM mock_interview_sessions s
+WHERE s.session_label='Practice Round 1'
+AND NOT EXISTS(SELECT 1 FROM mock_interview_attempts a WHERE a.session_id=s.session_id AND a.question_title='Two Sum');
 SELECT * FROM mock_interview_session_report;
